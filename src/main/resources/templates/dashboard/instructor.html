@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oktató vezérlőpult – ME-Learning</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div th:replace="~{fragments/sidebar :: sidebar('dashboard')}"></div>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main-content">
+
+    <div class="page-header">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+          <button class="btn btn-outline-primary d-lg-none me-3 hamburger-btn" id="sidebarToggleBtn">
+            <i class="fas fa-bars"></i>
+          </button>
+          <div>
+            <h1><i class='fas fa-chalkboard-teacher me-2'></i>Oktató vezérlőpult</h1>
+            <p class="mb-0">Üdv, <strong th:text="${currentUser?.firstName ?: 'Oktató'}">Oktató</strong>! Kezeld kurzusaidat.</p>
+          </div>
+        </div>
+        <a href="/courses/create" class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);">
+          <i class="fas fa-search me-1"></i>Új kurzusok
+        </a>
+      </div>
+    </div>
+
+
+
+  <div class="content">
+
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show mb-3"><i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-3 col-sm-6"><div class="stat-card"><div class="stat-icon" style="background:#EEF4FF;"><i class="fas fa-book" style="color:#3B6FE8;"></i></div><div><div class="stat-val" th:text="${myCourses.size()}">0</div><div class="stat-lbl">Saját kurzus</div></div></div></div>
+      <div class="col-lg-3 col-sm-6"><div class="stat-card"><div class="stat-icon" style="background:#F0FDF4;"><i class="fas fa-users" style="color:#16A34A;"></i></div><div><div class="stat-val" th:text="${totalStudents}">0</div><div class="stat-lbl">Beiratkozott diák</div></div></div></div>
+      <div class="col-lg-3 col-sm-6"><div class="stat-card"><div class="stat-icon" style="background:#EFF6FF;"><i class="fas fa-globe" style="color:#3B82F6;"></i></div><div><div class="stat-val" th:text="${publicCourses}">0</div><div class="stat-lbl">Publikus kurzus</div></div></div></div>
+      <div class="col-lg-3 col-sm-6"><div class="stat-card"><div class="stat-icon" style="background:#F8FAFC;"><i class="fas fa-lock" style="color:#64748B;"></i></div><div><div class="stat-val" th:text="${privateCourses}">0</div><div class="stat-lbl">Privát kurzus</div></div></div></div>
+    </div>
+
+    <div class="section-hdr">
+      <h5><i class="fas fa-book-open me-2 text-primary"></i>Saját kurzusaim</h5>
+      <span style="font-size:13px;color:var(--muted);" th:text="${myCourses.size()} + ' db'"></span>
+    </div>
+    <div class="row g-3" th:if="${myCourses != null and not myCourses.empty}">
+      <div class="col-lg-4 col-md-6" th:each="c : ${myCourses}">
+        <div class="course-card">
+          <div class="cc-header">
+            <span th:if="${c.isPublic}" class="vis-badge" style="background:rgba(255,255,255,.2);color:#fff;">Publikus</span>
+            <span th:unless="${c.isPublic}" class="vis-badge" style="background:rgba(0,0,0,.25);color:rgba(255,255,255,.8);">Privát</span>
+            <h6 th:text="${c.title}">Cím</h6>
+            <p th:text="${c.description}">Leírás</p>
+          </div>
+          <div class="cc-body">
+            <div class="cc-meta">
+              <span><i class="fas fa-users me-1"></i><span th:text="${c.enrolledUsers.size()} + ' diák'">0</span></span>
+              <span><i class="fas fa-file-alt me-1"></i><span th:text="${c.lessons.size()} + ' lecke'">0</span></span>
+              <span><i class="fas fa-calendar-alt me-1"></i><span th:text="${#temporals.format(c.createdAt,'yyyy.MM.dd.')}">dátum</span></span>
+            </div>
+            <div class="d-flex gap-2">
+              <a th:href="@{/courses/{id}/manage(id=${c.id})}" class="btn btn-sm btn-primary flex-fill"><i class="fas fa-cog me-1"></i>Kezelés</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div th:if="${myCourses == null or myCourses.empty}" class="empty-dash">
+      <i class="fas fa-book-open"></i>
+      <p class="fw-bold mb-1">Még nincs kurzusod</p>
+      <p class="small mb-3">Hozd létre az első kurzusodat és tanítsd a diákokat!</p>
+      <a href="/courses/create" class="btn btn-primary btn-sm"><i class="fas fa-plus me-2"></i>Kurzus létrehozása</a>
+    </div>
+  </div>
+  <footer class="site-footer">
+    <div class="row g-3">
+      <div class="col-md-4"><h5><i class="fas fa-graduation-cap me-2" style="color:#3B6FE8;"></i>ME-Learning</h5><p>Modern online tanulási platform.</p></div>
+      <div class="col-md-4"><h6>Linkek</h6><a href="/courses">Kurzusok</a><a href="/about">Rólunk</a></div>
+      <div class="col-md-4"><div class="footer-col"><h6>Kapcsolat</h6><a href="mailto:me.learning.admin@gmail.com"><i class="fas fa-envelope me-2"></i>me.learning.admin@gmail.com</a></div></div>
+    </div>
+    <hr class="footer-divider">
+    <div class="footer-copy">&copy; 2024 ME-Learning. Minden jog fenntartva.</div>
+  </footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+      toggleBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+      });
+
+      overlay.addEventListener('click', function() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+      });
+    }
+  });
+</script>
+</body>
+</html>

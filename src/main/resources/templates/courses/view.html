@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${course.title} + ' - ME-Learning'">Kurzus megtekintése</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<aside class="sidebar" th:replace="~{fragments/sidebar :: sidebar('courses')}"></aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="main-content">
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+      <div class="d-flex align-items-center">
+        <button class="btn btn-outline-primary d-lg-none me-3 hamburger-btn" id="sidebarToggleBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div>
+          <h1 style="margin-bottom: 0;"><i class='fas fa-book-reader me-2'></i>Kurzus megtekintése</h1>
+          <p class="mb-0 d-none d-sm-block"><span th:text="${course.title}">Kurzus neve</span></p>
+        </div>
+      </div>
+
+      <a href="/courses" class="btn btn-sm"
+         style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);">
+        <i class="fas fa-arrow-left me-1"></i>Vissza<span class="d-none d-sm-inline"> a listához</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+      <i class="fas fa-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+
+      <div class="col-lg-8">
+
+        <div class="card-box">
+          <div class="card-box-head">
+            <h5><i class="fas fa-info-circle me-2" style="color: var(--primary);"></i>A kurzus leírása</h5>
+          </div>
+          <div class="card-box-body">
+            <p th:text="${course.description}" style="margin: 0; color: var(--text-2); font-size: 13.5px; line-height: 1.6;">Nincs megadva leírás.</p>
+          </div>
+        </div>
+
+        <div class="card-box" th:if="${!isEnrolled}">
+          <div class="card-box-head" style="background: rgba(217, 119, 6, 0.05); border-bottom-color: rgba(217, 119, 6, 0.1);">
+            <h5 style="color: var(--warning);"><i class="fas fa-lock me-2"></i>Zárt tartalom</h5>
+          </div>
+          <div class="card-box-body text-center" style="padding: 40px 20px;">
+            <i class="fas fa-user-graduate" style="font-size: 48px; color: var(--muted); opacity: 0.3; margin-bottom: 16px; display: block;"></i>
+            <h5 style="font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--text); margin-bottom: 8px;">Csak beiratkozott diákok számára!</h5>
+            <p style="color: var(--text-2); font-size: 13px; margin-bottom: 24px;">A leckék, letölthető fájlok és kvízek megtekintéséhez kérlek, iratkozz fel a kurzusra.</p>
+
+            <div sec:authorize="isAuthenticated()">
+              <form th:action="@{/courses/{id}/enroll(id=${course.id})}" method="post">
+                <button type="submit" class="btn btn-outline-success">
+                  <i class="fas fa-plus-circle me-2"></i>Beiratkozás a kurzusra
+                </button>
+              </form>
+            </div>
+
+            <div sec:authorize="isAnonymous()">
+              <a href="/login" class="btn btn-outline-primary">
+                <i class="fas fa-sign-in-alt me-2"></i>Jelentkezz be a beiratkozáshoz
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div th:if="${isEnrolled}">
+
+          <div class="card-box" th:if="${lessons != null and not #lists.isEmpty(lessons)}">
+            <div class="card-box-head">
+              <h5><i class="fas fa-book-open me-2" style="color: var(--primary);"></i>Tananyagok</h5>
+            </div>
+            <div class="card-box-body p-0">
+              <div class="accordion accordion-flush" id="lessonAccordion">
+                <div th:each="lesson, iterStat : ${lessons}" class="accordion-item" style="border:none; border-bottom:1px solid var(--border);">
+                  <h2 class="accordion-header" th:id="'heading' + ${lesson.id}">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse" th:data-bs-target="'#collapse' + ${lesson.id}"
+                            style="font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; color: var(--text); background: transparent; box-shadow: none;">
+                      <i class="fas fa-file-alt me-2" style="color: var(--primary);"></i>
+                      <span th:text="${lesson.title}">Lecke címe</span>
+                    </button>
+                  </h2>
+                  <div th:id="'collapse' + ${lesson.id}" class="accordion-collapse collapse" data-bs-parent="#lessonAccordion">
+                    <div class="accordion-body" style="color: var(--text-2); font-size: 13.5px; line-height: 1.6; padding: 20px;">
+
+                      <div th:utext="${lesson.content ?: 'Nincs tartalom.'}"></div>
+
+                      <div th:if="${not #lists.isEmpty(lesson.presentations)}" style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border);">
+                        <h6 style="font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em;">
+                          <i class="fas fa-paperclip me-1"></i>Csatolt anyagok
+                        </h6>
+                        <div class="d-flex flex-column gap-2">
+
+                          <div th:each="p : ${lesson.presentations}" class="pres-item d-flex justify-content-between align-items-center p-2 border rounded mb-1" style="background: #FAFBFF;">
+                            <div style="display: flex; align-items: center; gap: 12px; overflow: hidden;">
+                              <div style="width: 32px; height: 32px; background: rgba(220, 38, 38, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--danger); flex-shrink: 0;" th:if="${#strings.endsWith(p.fileName, '.pdf')}">
+                                <i class="fas fa-file-pdf"></i>
+                              </div>
+                              <div style="width: 32px; height: 32px; background: rgba(217, 119, 6, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--warning); flex-shrink: 0;" th:unless="${#strings.endsWith(p.fileName, '.pdf')}">
+                                <i class="fas fa-file-powerpoint"></i>
+                              </div>
+                              <span th:text="${p.fileName}" style="font-weight: 600; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Fájlnév</span>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-shrink-0">
+                              <a th:href="@{/presentations/{id}/content(id=${p.id})}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                <i class="fas fa-eye"></i><span class="d-none d-sm-inline ms-1">Megnyitás</span>
+                              </a>
+                              <a th:href="@{/presentations/{id}/content(id=${p.id})}" class="btn btn-sm btn-primary" download>
+                                <i class="fas fa-download"></i><span class="d-none d-sm-inline ms-1">Letöltés</span>
+                              </a>
+                            </div>
+
+                          </div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div class="card-box-head">
+              <h5><i class="fas fa-file-download me-2" style="color: var(--primary);"></i>Általános letölthető anyagok</h5>
+            </div>
+            <div class="card-box-body">
+              <div th:if="${presentations != null and not presentations.empty}">
+
+                <div th:each="p : ${presentations}" th:if="${p.lesson == null}" class="pres-item d-flex justify-content-between align-items-center p-2 border rounded mb-2" style="background: #FAFBFF;">
+                  <div style="display: flex; align-items: center; gap: 12px; overflow: hidden;">
+                    <div style="width: 32px; height: 32px; background: rgba(220, 38, 38, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--danger); flex-shrink: 0;" th:if="${#strings.endsWith(p.fileName, '.pdf')}">
+                      <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <div style="width: 32px; height: 32px; background: rgba(217, 119, 6, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--warning); flex-shrink: 0;" th:unless="${#strings.endsWith(p.fileName, '.pdf')}">
+                      <i class="fas fa-file-powerpoint"></i>
+                    </div>
+                    <span th:text="${p.fileName}" style="font-weight: 600; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Fájlnév</span>
+                  </div>
+
+                  <div class="d-flex gap-2 flex-shrink-0">
+                    <a th:href="@{/presentations/{id}/content(id=${p.id})}" class="btn btn-sm btn-outline-primary" target="_blank">
+                      <i class="fas fa-eye"></i><span class="d-none d-sm-inline ms-1">Megnyitás</span>
+                    </a>
+                    <a th:href="@{/presentations/{id}/content(id=${p.id})}" class="btn btn-sm btn-primary" download>
+                      <i class="fas fa-download"></i><span class="d-none d-sm-inline ms-1">Letöltés</span>
+                    </a>
+                  </div>
+                </div>
+
+              </div>
+
+              <div th:if="${presentations == null or presentations.empty}" class="empty-state" style="padding: 30px 20px;">
+                <i class="fas fa-inbox"></i>
+                <p style="margin: 0; font-size: 13px;">Még nincsenek feltöltve fájlok.</p>
+              </div>
+
+              <div th:if="${presentations != null and not presentations.empty}">
+                <div th:with="hasGeneral=${false}">
+                  <th:block th:each="p : ${presentations}">
+                    <th:block th:if="${p.lesson == null}" th:with="hasGeneral=${true}"></th:block>
+                  </th:block>
+                  <p th:if="${not hasGeneral}" style="text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 0;">
+                    Minden fájl a fenti leckékbe van csatolva.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+
+        <div class="card-box">
+          <div class="card-box-head">
+            <h5><i class="fas fa-chalkboard-teacher me-2" style="color: var(--primary);"></i>Oktató</h5>
+          </div>
+          <div class="card-box-body text-center">
+            <div style="margin-bottom: 12px;">
+              <i class="fas fa-user-circle" style="font-size: 54px; color: var(--border);"></i>
+            </div>
+            <h5 th:text="${course.instructor.lastName + ' ' + course.instructor.firstName}" style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 4px; color: var(--text);">Név</h5>
+            <p style="color: var(--muted); font-size: 12px; margin: 0;" th:text="${course.instructor.email}">email</p>
+          </div>
+        </div>
+
+        <div class="card-box" th:if="${isEnrolled}">
+          <div class="card-box-head">
+            <h5><i class="fas fa-tasks me-2" style="color: var(--primary);"></i>Kvízek</h5>
+            <span class="badge" style="background: rgba(59, 111, 232, 0.1); color: var(--primary);"
+                  th:text="${quizzes != null ? quizzes.size() : 0} + ' db'">0</span>
+          </div>
+          <div class="card-box-body">
+            <div th:if="${quizzes != null and not quizzes.empty}">
+              <div th:each="q : ${quizzes}" class="quiz-row" style="flex-direction: column; align-items: flex-start; gap: 10px;">
+                <div style="width: 100%;">
+                  <div style="font-weight:600; font-size:13px; color: var(--text);" th:text="${q.title}">Kvíz címe</div>
+                  <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
+                    Min. <strong th:text="${q.passingThreshold}">50</strong>% a teljesítéshez
+                  </div>
+                </div>
+                <a th:href="@{/courses/{cId}/quizzes/{qId}/take(cId=${course.id}, qId=${q.id})}" class="btn btn-sm btn-outline-success" style="width: 100%;">
+                  <i class="fas fa-play me-1"></i>Kitöltés
+                </a>
+              </div>
+            </div>
+
+            <div th:if="${quizzes == null or quizzes.empty}" class="empty-state" style="padding: 30px 20px;">
+              <i class="fas fa-clipboard-list"></i>
+              <p style="margin: 0; font-size: 13px;">Nincsenek elérhető kvízek.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer mt-4">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <h5><i class="fas fa-graduation-cap me-2" style="color:#3B6FE8;"></i>ME-Learning</h5>
+        <p>Modern online tanulási platform.</p>
+      </div>
+      <div class="col-md-4">
+        <h6>Linkek</h6>
+        <a href="/courses">Kurzusok</a>
+        <a href="/about">Rólunk</a>
+      </div>
+      <div class="col-md-4"><div class="footer-col"><h6>Kapcsolat</h6><a href="mailto:me.learning.admin@gmail.com"><i class="fas fa-envelope me-2"></i>me.learning.admin@gmail.com</a></div></div>
+    </div>
+    <hr class="footer-divider">
+    <div class="footer-copy">&copy; 2024 ME-Learning. Minden jog fenntartva.</div>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+      toggleBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+      });
+
+      overlay.addEventListener('click', function() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+      });
+    }
+  });
+</script>
+</body>
+</html>

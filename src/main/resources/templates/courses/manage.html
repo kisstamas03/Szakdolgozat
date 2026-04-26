@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kurzus kezelése – ME-Learning</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<aside class="sidebar" th:replace="~{fragments/sidebar :: sidebar('courses')}"></aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="main-content">
+
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <button class="btn btn-outline-primary d-lg-none me-3 hamburger-btn" id="sidebarToggleBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div>
+          <h1 style="margin-bottom: 0;"><i class='fas fa-user-circle me-2'></i>Kurzus kezelése</h1>
+          <p class="mb-0 d-none d-sm-block"><span th:text="${course.title}">Kurzus neve</span></p>
+        </div>
+      </div>
+      <a th:href="@{/courses}" class="btn btn-sm"
+         style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);">
+        <i class="fas fa-arrow-left me-1"></i>Vissza
+      </a>
+    </div>
+  </div> <div class="content">
+  <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+    <i class="fas fa-check-circle me-2"></i><span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+    <i class="fas fa-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-users me-2 text-primary"></i>Beiratkozott diákok</h5>
+          <span class="badge" style="background:#EEF4FF;color:#3B6FE8;"
+                th:text="${course.enrolledUsers.size()} + ' fő'">0</span>
+        </div>
+        <div class="card-box-body">
+          <div th:if="${course.enrolledUsers != null and not course.enrolledUsers.empty}">
+            <div th:each="s : ${course.enrolledUsers}" class="student-row">
+              <div>
+                <div style="font-weight:600;font-size:13px;" th:text="|${s.firstName} ${s.lastName}|">Név</div>
+                <div style="font-size:12px;color:var(--muted);" th:text="${s.email}">email</div>
+              </div>
+              <form th:action="@{/courses/{id}/remove-student(id=${course.id})}" method="post">
+                <input type="hidden" name="studentId" th:value="${s.id}">
+                <button type="submit" class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('Biztosan eltávolítod ezt a diákot?')">
+                  <i class="fas fa-times me-1"></i>Eltávolítás
+                </button>
+              </form>
+            </div>
+          </div>
+          <div th:if="${course.enrolledUsers == null or course.enrolledUsers.empty}" class="text-center py-4" style="color:var(--muted);">
+            <i class="fas fa-user-slash" style="font-size:28px;opacity:.2;display:block;margin-bottom:8px;"></i>
+            <p style="font-size:13px;margin:0;">Még nincs beiratkozott diák</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-book me-2 text-primary"></i>Leckék kezelése</h5>
+          <span class="badge" style="background:#EEF4FF;color:#3B6FE8;" th:text="${course.lessons != null ? course.lessons.size() : 0} + ' db'">0</span>
+        </div>
+        <div class="card-box-body">
+          <form th:action="@{/lessons/create}" method="post" class="mb-4">
+            <input type="hidden" name="courseId" th:value="${course.id}">
+            <div class="mb-2">
+              <input type="text" name="title" class="form-control form-control-sm" placeholder="Új lecke címe" required>
+            </div>
+            <div class="mb-2">
+              <textarea name="content" class="form-control form-control-sm" rows="3" placeholder="Ide jön a lecke szövege..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="fas fa-plus me-1"></i>Lecke hozzáadása</button>
+          </form>
+
+          <div th:if="${not #lists.isEmpty(course.lessons)}">
+            <div th:each="l : ${course.lessons}" class="p-2 border-bottom d-flex justify-content-between align-items-center">
+              <span th:text="${l.title}" style="font-size:13px; font-weight:600;">Cím</span>
+              <span class="badge bg-light text-dark border" th:text="${l.presentations.size()} + ' csatolt fájl'">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-file-pdf me-2 text-primary"></i>Feltöltött prezentációk</h5>
+          <span class="badge" style="background:#EEF4FF;color:#3B6FE8;" th:text="${presentations != null ? presentations.size() : 0} + ' db'">0</span>
+        </div>
+        <div class="card-box-body">
+          <div th:if="${presentations != null and not presentations.empty}">
+            <div th:each="p : ${presentations}" class="pres-item border-bottom py-2 d-flex justify-content-between align-items-center">
+              <div style="min-width:0;">
+                <div style="font-weight:600; font-size:13px;" th:text="${p.fileName}">fajl.pdf</div>
+                <div style="font-size:11px; color:var(--muted);">
+                  <i class="fas fa-link me-1"></i>
+                  <span th:text="${p.lesson != null ? 'Lecke: ' + p.lesson.title : 'Általános anyag'}">Hely</span>
+                </div>
+              </div>
+              <div class="d-flex gap-2 flex-shrink-0">
+                <a th:href="@{/presentations/{id}/content(id=${p.id})}" class="btn btn-sm btn-outline-primary" target="_blank" title="Megtekintés">
+                  <i class="fas fa-eye"></i>
+                </a>
+                <form th:action="@{/courses/{id}/delete-presentation(id=${course.id})}" method="post" style="margin:0;">
+                  <input type="hidden" name="presentationId" th:value="${p.id}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Törlés" onclick="return confirm('Biztosan törlöd ezt a prezentációt?')">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <div th:if="${presentations == null or presentations.empty}" class="text-center py-4" style="color:var(--muted);">
+            <i class="fas fa-inbox" style="font-size:28px;opacity:.2;display:block;margin-bottom:8px;"></i>
+            <p style="font-size:13px;margin:0;">Még nincsenek feltöltött prezentációk</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-tasks me-2 text-primary"></i>Kérdéssorok listája</h5>
+          <span class="badge" style="background:#EEF4FF;color:#3B6FE8;"
+                th:text="${quizzes != null ? quizzes.size() : 0} + ' db'">0</span>
+        </div>
+        <div class="card-box-body">
+          <div th:if="${quizzes != null and not quizzes.empty}">
+            <div th:each="q : ${quizzes}" class="quiz-row"
+                 style="flex-direction:column;align-items:flex-start;gap:10px;">
+              <div class="d-flex justify-content-between align-items-start w-100">
+                <div>
+                  <div style="font-weight:600;font-size:13px;" th:text="${q.title}">Kvíz neve</div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                    <span th:text="${q.questions.size()} + ' kérdés'">0</span>
+                    &nbsp;·&nbsp;
+                    Jeles: <strong th:text="${q.excellentThreshold} + '%'"></strong>
+                  </div>
+                </div>
+              </div>
+              <div class="d-flex gap-1 w-100">
+                <a th:href="@{/courses/{cId}/quizzes/{qId}/results(cId=${course.id},qId=${q.id})}" class="btn btn-sm btn-outline-success flex-fill">
+                  <i class="fas fa-chart-bar me-1"></i>Eredmények
+                </a>
+                <a th:href="@{/courses/{cId}/quizzes/{qId}/thresholds(cId=${course.id},qId=${q.id})}" class="btn btn-sm btn-outline-primary flex-fill">
+                  <i class="fas fa-sliders-h me-1"></i>Beállítások
+                </a>
+                <form th:action="@{/courses/{cId}/quizzes/{qId}/delete(cId=${course.id},qId=${q.id})}" method="post" style="margin:0;">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Kérdéssor törlése"
+                          onclick="return confirm('Biztosan törlöd ezt a kérdéssort?\nAz összes kitöltési eredmény is törlődik!')">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <div th:if="${quizzes == null or quizzes.empty}" class="text-center py-4" style="color:var(--muted);">
+            <i class="fas fa-clipboard-list" style="font-size:28px;opacity:.2;display:block;margin-bottom:8px;"></i>
+            <p style="font-size:13px;margin:0;">Még nincsenek kérdéssorok</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-lg-6">
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-user-plus me-2 text-primary"></i>Diák hozzáadása</h5>
+        </div>
+        <div class="card-box-body">
+          <form th:action="@{/courses/{id}/add-student(id=${course.id})}" method="post">
+            <div class="mb-3">
+              <label class="form-label">Válassz diákot</label>
+              <select class="form-select" name="studentId" required>
+                <option value="">Válassz…</option>
+                <option th:each="s : ${allStudents}"
+                        th:value="${s.id}"
+                        th:text="|${s.firstName} ${s.lastName} (${s.email})|"
+                        th:unless="${course.enrolledUsers.contains(s)}">Diák</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+              <i class="fas fa-plus me-2"></i>Hozzáadás
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-file-upload me-2 text-primary"></i>Új prezentáció feltöltése</h5>
+        </div>
+        <div class="card-box-body">
+          <form th:action="@{/courses/{id}/add-presentations(id=${course.id})}" method="post" enctype="multipart/form-data">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Válassz leckét (Opcionális)</label>
+              <select class="form-select form-select-sm" name="lessonId">
+                <option value="">-- Általános anyag (nincs leckéhez kötve) --</option>
+                <option th:each="l : ${course.lessons}" th:value="${l.id}" th:text="${l.title}">Lecke</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">PDF / PPT / PPTX fájlok</label>
+              <input type="file" class="form-control" name="newPresentations" accept=".pdf,.ppt,.pptx" multiple required>
+              <small style="color:var(--muted);font-size:12px;">Max. 50 MB fájlonként · PPT/PPTX automatikusan PDF-re konvertálódik</small>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm w-100">
+              <i class="fas fa-upload me-2"></i>Feltöltés
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-magic me-2 text-primary"></i>Kvíz készítése</h5>
+        </div>
+        <div class="card-box-body text-center py-4">
+          <p class="text-muted small mb-3">Hozz létre egy új feladatsort a hallgatók tudásának felmérésére, állítsd be a ponthatárokat és add meg a kérdéseket.</p>
+          <a th:href="@{/courses/{id}/quizzes/create(id=${course.id})}" class="btn btn-primary btn-sm w-100">
+            <i class="fas fa-question-circle me-2"></i>Új kérdéssor létrehozása
+          </a>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-box-head">
+          <h5><i class="fas fa-info-circle me-2 text-primary"></i>Kurzus adatai</h5>
+        </div>
+        <div class="card-box-body">
+          <div class="info-row">
+            <span class="lbl">Oktató:</span>
+            <span style="font-weight:600;" th:text="${course.instructor.lastName + ' ' + course.instructor.firstName}">Oktató neve</span>
+          </div>
+
+          <div class="info-row">
+            <span class="lbl">Típus</span>
+            <span th:if="${course.isPublic}" class="badge" style="background:#EEF4FF;color:#3B6FE8;">Publikus</span>
+            <span th:unless="${course.isPublic}" class="badge" style="background:#F1F5F9;color:#64748B;">Privát</span>
+          </div>
+          <div class="info-row">
+            <span class="lbl">Létrehozva</span>
+            <span style="font-weight:600;" th:text="${#temporals.format(course.createdAt,'yyyy.MM.dd.')}">dátum</span>
+          </div>
+          <div class="info-row">
+            <span class="lbl">Beiratkozott</span>
+            <span style="font-weight:600;" th:text="${course.enrolledUsers.size()} + ' fő'">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box" style="border-color:#FECDD3;">
+        <div class="card-box-head" style="background:#FFF1F2;">
+          <h5 style="color:#9F1239;"><i class="fas fa-exclamation-triangle me-2"></i>Veszélyzóna</h5>
+        </div>
+        <div class="card-box-body">
+          <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+            A kurzus törlése <strong>végleges és visszafordíthatatlan</strong> művelet.
+            Minden beiratkozás, prezentáció és kérdéssor törlődik.
+          </p>
+          <button class="btn btn-sm btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#deleteCourseModal">
+            <i class="fas fa-trash-alt me-2"></i>Kurzus törlése
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+  <div class="modal fade" id="deleteCourseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+        <div class="modal-header" style="background:#FFF1F2;border-radius:16px 16px 0 0;border-bottom:1px solid #FECDD3;">
+          <h5 class="modal-title" style="color:#9F1239;font-weight:700;">
+            <i class="fas fa-exclamation-triangle me-2"></i>Kurzus törlése
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" style="padding:28px;">
+          <p style="color:#374151;margin-bottom:10px;">
+            Biztosan törlöd a <strong th:text="${course.title}">kurzus</strong> nevű kurzust?
+          </p>
+          <ul style="color:#6B7280;font-size:13px;padding-left:18px;margin-bottom:0;">
+            <li>Minden beiratkozott diák elveszíti a hozzáférést</li>
+            <li>Az összes feltöltött prezentáció és lecke törlődik</li>
+            <li>Az összes kérdéssor és kitöltési eredmény törlődik</li>
+            <li>A művelet <strong>nem vonható vissza</strong></li>
+          </ul>
+        </div>
+        <div class="modal-footer" style="border-top:1px solid #F3F4F6;padding:16px 24px;">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+            <i class="fas fa-times me-2"></i>Mégse
+          </button>
+          <form th:action="@{/courses/{id}/delete(id=${course.id})}" method="post" style="margin:0;">
+            <button type="submit" class="btn btn-sm btn-danger">
+              <i class="fas fa-trash-alt me-2"></i>Igen, törlöm
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer mt-4">
+    <div class="row g-3">
+      <div class="col-md-4"><h5><i class="fas fa-graduation-cap me-2" style="color:#3B6FE8;"></i>ME-Learning</h5><p>Modern online tanulási platform.</p></div>
+      <div class="col-md-4"><h6>Linkek</h6><a href="/courses">Kurzusok</a><a href="/about">Rólunk</a></div>
+      <div class="col-md-4"><div class="footer-col"><h6>Kapcsolat</h6><a href="mailto:me.learning.admin@gmail.com"><i class="fas fa-envelope me-2"></i>me.learning.admin@gmail.com</a></div></div>
+    </div>
+    <hr class="footer-divider">
+    <div class="footer-copy">&copy; 2024 ME-Learning. Minden jog fenntartva.</div>
+  </footer>
+</div> <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+      // Gombnyomásra kinyitjuk/becsukjuk
+      toggleBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+      });
+
+      // Ha a sötét háttérre kattintanak, csukjuk be a menüt
+      overlay.addEventListener('click', function() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+      });
+    }
+  });
+</script>
+</body>
+</html>

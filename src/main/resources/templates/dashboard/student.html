@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kurzusaim – ME-Learning</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    .course-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+    }
+    .course-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    }
+    .course-banner {
+      height: 120px;
+      background: linear-gradient(135deg, rgba(59, 111, 232, 0.1), rgba(59, 111, 232, 0.02));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar" th:replace="~{fragments/sidebar :: sidebar('my-courses')}"></aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="main-content">
+
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <button class="btn btn-outline-primary d-lg-none me-3 hamburger-btn" id="sidebarToggleBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div>
+          <h1 style="margin-bottom: 0;"><i class='fas fa-layer-group me-2'></i>Kurzusaim</h1>
+          <p class="mb-0 d-none d-sm-block">Itt találod az összes kurzust, amire beiratkoztál.</p>
+        </div>
+      </div>
+      <a href="/courses" class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);">
+        <i class="fas fa-search me-1"></i>Böngészés
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <h5 class="mb-4" style="font-family: 'Outfit', sans-serif; color: var(--text);"><i class="fas fa-book-reader me-2 text-primary"></i>Tanulmányaim</h5>
+
+    <div class="row g-4 mb-5" th:if="${enrolledCourses != null and not #lists.isEmpty(enrolledCourses)}">
+      <div class="col-md-6 col-xl-4" th:each="course : ${enrolledCourses}">
+        <div class="course-card">
+          <div class="course-banner">
+            <i class="fas fa-graduation-cap" style="font-size: 40px; color: var(--primary); opacity: 0.5;"></i>
+          </div>
+          <div class="p-4 d-flex flex-column flex-grow-1">
+            <h5 style="font-weight: 700; color: var(--text); margin-bottom: 8px;" th:text="${course.title}">Kurzus Címe</h5>
+            <p style="font-size: 13px; color: var(--muted); margin-bottom: 15px;">
+              <i class="fas fa-chalkboard-teacher me-1"></i>
+              <span th:text="${course.instructor.lastName + ' ' + course.instructor.firstName}">Oktató Neve</span>
+            </p>
+
+            <p style="font-size: 13px; color: var(--text-2); line-height: 1.5; flex-grow: 1;"
+               th:text="${#strings.length(course.description) > 80 ? #strings.substring(course.description, 0, 80) + '...' : course.description}">
+              Kurzus rövid leírása...
+            </p>
+
+            <a th:href="@{/courses/{id}(id=${course.id})}" class="btn btn-primary w-100 mt-3">
+              <i class="fas fa-play-circle me-2"></i>Folytatás
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div th:if="${enrolledCourses == null or #lists.isEmpty(enrolledCourses)}" class="card-box mb-5">
+      <div class="card-box-body text-center py-5">
+        <i class="fas fa-folder-open mb-3" style="font-size: 48px; color: var(--border);"></i>
+        <h5 style="font-weight: 700; color: var(--text);">Még nem iratkoztál be egy kurzusra sem!</h5>
+        <p style="color: var(--muted); font-size: 14px; max-width: 400px; margin: 0 auto 20px;">
+          Kezdd el a tanulást még ma! Böngéssz az elérhető kurzusok között, és csatlakozz ahhoz, ami a legjobban érdekel.
+        </p>
+        <a href="/courses" class="btn btn-primary px-4">
+          <i class="fas fa-compass me-2"></i>Kurzusok felfedezése
+        </a>
+      </div>
+    </div>
+
+    <div th:if="${teachingCourses != null and not #lists.isEmpty(teachingCourses)}">
+      <hr style="border-color: var(--border); margin: 30px 0;">
+      <h5 class="mb-4" style="font-family: 'Outfit', sans-serif; color: var(--text);">
+        <i class="fas fa-chalkboard-teacher me-2 text-warning"></i>Saját oktatott kurzusaim
+      </h5>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-xl-4" th:each="course : ${teachingCourses}">
+          <div class="course-card" style="border-top: 3px solid var(--warning);">
+            <div class="p-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 style="font-weight: 700; color: var(--text); margin: 0;" th:text="${course.title}">Kurzus Címe</h5>
+                <span class="badge" th:classappend="${course.isPublic} ? 'bg-success' : 'bg-secondary'"
+                      th:text="${course.isPublic} ? 'Publikus' : 'Privát'">Státusz</span>
+              </div>
+              <p style="font-size: 12px; color: var(--muted); margin-bottom: 15px;">
+                <i class="fas fa-users me-1"></i> <span th:text="${course.enrolledUsers.size()}">0</span> beiratkozott diák
+              </p>
+
+              <div class="mt-auto d-flex gap-2">
+                <a th:href="@{/courses/{id}(id=${course.id})}" class="btn btn-outline-primary btn-sm flex-grow-1">Megtekintés</a>
+                <a th:href="@{/courses/{id}/manage(id=${course.id})}" class="btn btn-warning btn-sm" style="color: #fff;">
+                  <i class="fas fa-cog"></i> Kezelés
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div> </div> <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+      toggleBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+      });
+
+      overlay.addEventListener('click', function() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+      });
+    }
+  });
+</script>
+
+</body>
+</html>

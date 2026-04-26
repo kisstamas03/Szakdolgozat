@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profilom – ME-Learning</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/main.css}" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<aside class="sidebar" th:replace="~{fragments/sidebar :: sidebar('profile')}"></aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="main-content">
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        <button class="btn btn-outline-primary d-lg-none me-3 hamburger-btn" id="sidebarToggleBtn">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div>
+          <h1 style="margin-bottom: 0;"><i class='fas fa-user-circle me-2'></i>Profilom</h1>
+          <p class="mb-0 d-none d-sm-block">Kezeld a fiókod adatait és biztonsági beállításait.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="row g-4">
+
+      <div class="col-lg-6">
+        <div class="card-box h-100">
+          <div class="card-box-head">
+            <h5><i class="fas fa-id-card me-2" style="color: var(--primary);"></i>Fiók adatok</h5>
+          </div>
+          <div class="card-box-body">
+
+            <div class="row mb-4">
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-bold">Vezetéknév</label>
+                <input type="text" class="form-control" style="background-color: var(--surface); color: var(--muted);" th:value="${user.lastName}" readonly>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label text-muted small fw-bold">Keresztnév</label>
+                <input type="text" class="form-control" style="background-color: var(--surface); color: var(--muted);" th:value="${user.firstName}" readonly>
+              </div>
+            </div>
+
+            <div class="p-3 mb-3" style="background: rgba(59, 111, 232, 0.03); border-radius: 8px; border: 1px solid var(--border);">
+              <form th:action="@{/profile/update-username}" method="post" class="mb-0">
+                <div th:if="${errorUsername}" class="alert alert-danger py-2 px-3 small">
+                  <i class="fas fa-exclamation-triangle me-1"></i><span th:text="${errorUsername}"></span>
+                </div>
+                <label for="username" class="form-label fw-bold" style="color: var(--text);">Felhasználónév</label>
+                <div class="input-group mb-2">
+                  <span class="input-group-text bg-white"><i class="fas fa-user text-muted"></i></span>
+                  <input type="text" id="username" name="username" class="form-control" style="border-left: none;" th:value="${user.username}" required>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary w-100">Felhasználónév módosítása</button>
+              </form>
+            </div>
+
+            <div class="p-3" style="background: rgba(59, 111, 232, 0.03); border-radius: 8px; border: 1px solid var(--border);">
+              <form th:action="@{/profile/update-email}" method="post" class="mb-0">
+                <div th:if="${successEmail}" class="alert alert-success py-2 px-3 small">
+                  <i class="fas fa-check-circle me-1"></i><span th:text="${successEmail}"></span>
+                </div>
+                <div th:if="${errorEmail}" class="alert alert-danger py-2 px-3 small">
+                  <i class="fas fa-exclamation-triangle me-1"></i><span th:text="${errorEmail}"></span>
+                </div>
+                <label for="email" class="form-label fw-bold" style="color: var(--text);">Email cím</label>
+                <div class="input-group mb-2">
+                  <span class="input-group-text bg-white"><i class="fas fa-envelope text-muted"></i></span>
+                  <input type="email" id="email" name="email" class="form-control" style="border-left: none;" th:value="${user.email}" required>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary w-100">Email cím módosítása</button>
+              </form>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card-box h-100">
+          <div class="card-box-head">
+            <h5><i class="fas fa-shield-alt me-2" style="color: var(--primary);"></i>Biztonság</h5>
+          </div>
+          <div class="card-box-body">
+
+            <div th:if="${successPassword}" class="alert alert-success alert-dismissible fade show">
+              <i class="fas fa-check-circle me-2"></i><span th:text="${successPassword}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${errorPassword}" class="alert alert-danger alert-dismissible fade show">
+              <i class="fas fa-exclamation-triangle me-2"></i><span th:text="${errorPassword}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <form th:action="@{/profile/update-password}" method="post">
+              <div class="mb-3">
+                <label for="currentPassword" class="form-label fw-bold" style="color: var(--text);">Jelenlegi jelszó</label>
+                <input type="password" id="currentPassword" name="currentPassword" class="form-control" required>
+              </div>
+
+              <div class="mb-3">
+                <label for="newPassword" class="form-label fw-bold" style="color: var(--text);">Új jelszó</label>
+                <input type="password" id="newPassword" name="newPassword" class="form-control" required>
+                <small class="text-muted" style="font-size: 12px;">Legalább 6 karakter.</small>
+              </div>
+
+              <div class="mb-4">
+                <label for="confirmPassword" class="form-label fw-bold" style="color: var(--text);">Új jelszó megerősítése</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" required>
+              </div>
+
+              <button type="submit" class="btn btn-outline-primary w-100">
+                <i class="fas fa-key me-2"></i>Jelszó módosítása
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="row mt-4">
+      <div class="col-12">
+        <div class="card-box" style="border-color: #FECDD3;">
+          <div class="card-box-head" style="background: #FFF1F2; border-bottom: 1px solid #FECDD3;">
+            <h5 style="color: #9F1239;"><i class="fas fa-exclamation-triangle me-2"></i>Veszélyzóna</h5>
+          </div>
+          <div class="card-box-body d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+              <h6 style="font-weight: 700; color: var(--text); margin-bottom: 4px;">Fiók törlése</h6>
+              <p style="font-size: 13px; color: var(--muted); margin: 0;">A fiók törlése végleges, és nem vonható vissza. Minden adatod elveszik.</p>
+            </div>
+            <form th:action="@{/delete-account}" method="post" onsubmit="return confirm('Biztosan törölni szeretnéd a fiókodat? Ez a művelet nem vonható vissza!');">
+              <button type="submit" class="btn btn-outline-danger">
+                <i class="fas fa-trash-alt me-2"></i>Fiók törlése
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div> </div> <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+      toggleBtn.addEventListener('click', function() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+      });
+
+      overlay.addEventListener('click', function() {
+        sidebar.classList.remove('active');
+        overlay.classList.remove('active');
+      });
+    }
+  });
+</script>
+</body>
+</html>
